@@ -1,3 +1,4 @@
+from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
@@ -64,3 +65,12 @@ class TestLoadForOthers(TransactionCase):
     def test_without_the_group_it_is_still_not_allowed(self):
         with self.assertRaises(AccessError):
             self._expense(self.plain)
+
+    def test_settings_choose_the_users_of_the_group(self):
+        group = self.env.ref(GROUP)
+        settings = self.env['res.config.settings'].create({
+            'lotoi_expense_loader_ids': [Command.link(self.plain.id)],
+        })
+        self.assertIn(self.plain, group.user_ids)
+        settings.write({'lotoi_expense_loader_ids': [Command.unlink(self.plain.id)]})
+        self.assertNotIn(self.plain, group.user_ids)

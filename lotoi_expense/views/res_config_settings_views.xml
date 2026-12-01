@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Where to choose who can load expenses for other employees. -->
+    <record id="res_config_settings_view_form_lotoi_expense" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.lotoi.expense</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="hr_expense.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='hr_expense']" position="inside">
+                <block title="Gastos de otros empleados" name="lotoi_expense_load_for_others">
+                    <setting string="Cargar gastos para otros empleados"
+                             help="Estos usuarios pueden elegir cualquier empleado al crear un gasto, ver los que cargaron y editarlos mientras estén en borrador. Enviarlos y aprobarlos sigue como siempre.">
+                        <field name="lotoi_expense_group_id" invisible="1"/>
+                        <field name="lotoi_expense_loader_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
