@@ -1,6 +1,6 @@
 {
     'name': 'Lotoi - Expenses',
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.0.3',
     'category': 'Human Resources/Expenses',
     'summary': 'Replaces the Odoo Studio customizations made on expenses for Lotoi.',
     'description': """
@@ -11,12 +11,16 @@ Expenses app.
   same technical name and type, so the data of the migrated database is reused.
 * Shows it in the expense form (before the date) and in the list (after the name).
 * Makes the tax amount editable and hides the manager field on the form.
+* Group "Cargar gastos para otros empleados": its users can choose any employee
+  on a new expense, see the expenses they loaded and edit them while they are
+  drafts. Sending and approving them stays as Odoo does it.
     """,
     'author': 'Persiscal',
     'website': 'https://www.persiscal.com',
     'license': 'LGPL-3',
     'depends': ['hr_expense', 'analytic'],
     'data': [
+        'security/lotoi_expense_security.xml',
         'views/hr_expense_views.xml',
     ],
     'installable': True,
