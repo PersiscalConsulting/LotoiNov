@@ -13,6 +13,9 @@ class PurchaseOrder(models.Model):
     # for a single order without touching the general rate.
     lotoi_manual_currency_rate = fields.Boolean(string='Tipo de cambio manual', copy=False)
     lotoi_manual_rate_currency_id = fields.Many2one('res.currency', copy=False)
+    # The typed rate is kept on its own, in the terms of currency_rate, so it can
+    # be applied again every time Odoo recomputes the rate of the order.
+    lotoi_manual_rate = fields.Float(string='Valor del tipo de cambio manual', digits=0, copy=False)
     lotoi_exchange_rate = fields.Float(
         string='Tipo de cambio',
         digits=(16, 4),
@@ -24,7 +27,26 @@ class PurchaseOrder(models.Model):
 
     def _lotoi_has_manual_rate(self):
         self.ensure_one()
-        return self.lotoi_manual_currency_rate and self.lotoi_manual_rate_currency_id == self.currency_id
+        # Compare the database ids: inside a form the records are virtual copies.
+        return bool(
+            self.lotoi_manual_currency_rate
+            and self.lotoi_manual_rate
+            and self.lotoi_manual_rate_currency_id.ids == self.currency_id.ids
+        )
+
+    def _lotoi_rate_values(self, exchange_rate):
+        """Values that fix ``exchange_rate`` on the order, or go back to the automatic one."""
+        self.ensure_one()
+        auto_rate = self._lotoi_auto_currency_rate()
+        # The form sends back the displayed (rounded) rate even when the user did not change it.
+        if auto_rate and float_compare(exchange_rate, 1 / auto_rate, precision_digits=4) == 0:
+            return {'lotoi_manual_currency_rate': False}
+        # The flag goes last: the other two must be set when it turns the rate manual.
+        return {
+            'lotoi_manual_rate': 1 / exchange_rate,
+            'lotoi_manual_rate_currency_id': self.currency_id.id,
+            'lotoi_manual_currency_rate': True,
+        }
 
     def _lotoi_auto_currency_rate(self):
         self.ensure_one()
@@ -44,40 +66,31 @@ class PurchaseOrder(models.Model):
         for order in self:
             if order.lotoi_exchange_rate <= 0:
                 continue
-            auto_rate = order._lotoi_auto_currency_rate()
-            # The form sends back the displayed (rounded) rate even when the user did not change it.
-            if auto_rate and float_compare(order.lotoi_exchange_rate, 1 / auto_rate, precision_digits=4) == 0:
-                if order.lotoi_manual_currency_rate:
-                    order.lotoi_manual_currency_rate = False
-                continue
-            order.write({
-                'currency_rate': 1 / order.lotoi_exchange_rate,
-                'lotoi_manual_currency_rate': True,
-                'lotoi_manual_rate_currency_id': order.currency_id.id,
-            })
+            vals = order._lotoi_rate_values(order.lotoi_exchange_rate)
+            if vals['lotoi_manual_currency_rate'] or order.lotoi_manual_currency_rate:
+                order.write(vals)
 
     @api.onchange('currency_id')
     def _onchange_currency_id_lotoi_reset_rate(self):
         self.lotoi_manual_currency_rate = False
 
-    @api.depends('lotoi_manual_currency_rate', 'lotoi_manual_rate_currency_id')
+    @api.depends('lotoi_manual_currency_rate', 'lotoi_manual_rate_currency_id', 'lotoi_manual_rate')
     def _compute_currency_rate(self):
         manual = self.filtered(lambda order: order._lotoi_has_manual_rate())
         super(PurchaseOrder, self - manual)._compute_currency_rate()
+        for order in manual:
+            order.currency_rate = order.lotoi_manual_rate
 
     @api.onchange('lotoi_exchange_rate')
     def _onchange_lotoi_exchange_rate(self):
         # The inverse only runs on save; this makes the form follow the rate while it is typed.
         for order in self:
-            if order.lotoi_exchange_rate <= 0:
+            # Read it before assigning: changing the manual rate recomputes this field.
+            exchange_rate = order.lotoi_exchange_rate
+            if exchange_rate <= 0:
                 continue
-            auto_rate = order._lotoi_auto_currency_rate()
-            if auto_rate and float_compare(order.lotoi_exchange_rate, 1 / auto_rate, precision_digits=4) == 0:
-                order.lotoi_manual_currency_rate = False
-                continue
-            order.currency_rate = 1 / order.lotoi_exchange_rate
-            order.lotoi_manual_currency_rate = True
-            order.lotoi_manual_rate_currency_id = order.currency_id
+            for name, value in order._lotoi_rate_values(exchange_rate).items():
+                order[name] = value
 
     @api.depends('currency_rate')
     def _amount_all(self):
