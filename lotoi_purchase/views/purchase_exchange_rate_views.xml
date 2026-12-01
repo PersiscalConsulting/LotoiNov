@@ -8,6 +8,10 @@
             <xpath expr="//field[@name='currency_id']" position="after">
                 <field name="company_currency_id" invisible="1"/>
                 <field name="currency_rate" invisible="1"/>
+                <!-- Needed in the form: without them the manual rate is lost on the next change. -->
+                <field name="lotoi_manual_currency_rate" invisible="1"/>
+                <field name="lotoi_manual_rate_currency_id" invisible="1"/>
+                <field name="lotoi_manual_rate" invisible="1"/>
                 <field name="lotoi_exchange_rate"
                        invisible="currency_id == company_currency_id"
                        readonly="state in ('cancel', 'done')"/>
