@@ -117,3 +117,37 @@ class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 
     x_studio_many2one_field_4sr_1j4ks5e81 = fields.Many2one('uom.uom', string='Unidades')
+
+    # The core finds the agreement line of an order line by product and unit only, so
+    # when an agreement repeats a product every order line gets the description and the
+    # price of the first one. The line it came from is kept to use the right one.
+    lotoi_requisition_line_id = fields.Many2one(
+        'purchase.requisition.line', string='Línea del contrato', copy=False, ondelete='set null',
+        index='btree_not_null')
+
+    def _lotoi_core_requisition_line(self):
+        """The agreement line the core uses for this order line (same search as the core)."""
+        self.ensure_one()
+        matched = self.env['purchase.requisition.line']
+        for req_line in self.order_id.requisition_id.line_ids:
+            if req_line.product_id == self.product_id:
+                matched = req_line
+                if req_line.product_uom_id == self.product_uom_id:
+                    break
+        return matched
+
+    def _compute_price_unit_and_date_planned_and_name(self):
+        super()._compute_price_unit_and_date_planned_and_name()
+        for line in self:
+            req_line = line.lotoi_requisition_line_id
+            if not req_line or req_line.requisition_id != line.order_id.requisition_id:
+                continue
+            line.price_unit = req_line.product_uom_id._compute_price(req_line.price_unit, line.product_uom_id)
+            # The core added the description of the line it matched: swap it for ours.
+            name = line.name or ''
+            core_description = line._lotoi_core_requisition_line().product_description_variants
+            if core_description and name.endswith('\n' + core_description):
+                name = name[:-len(core_description) - 1]
+            if req_line.product_description_variants:
+                name += '\n' + req_line.product_description_variants
+            line.name = name
