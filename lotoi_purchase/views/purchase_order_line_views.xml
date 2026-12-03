@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lotoi_purchase_order_form_requisition_line" model="ir.ui.view">
+        <field name="name">lotoi_purchase_order_form_requisition_line</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- The web client only keeps the fields of the view: without this one the link to the
+                 agreement line is lost when the lines are created from the agreement. -->
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_id']" position="after">
+                <field name="lotoi_requisition_line_id" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
