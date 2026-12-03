@@ -26,6 +26,7 @@ database is reused.
         'data/mail_activity_type.xml',
         'views/purchase_views.xml',
         'views/purchase_exchange_rate_views.xml',
+        'views/purchase_order_line_views.xml',
     ],
     'installable': True,
     'application': False,
