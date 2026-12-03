@@ -43,3 +43,10 @@ class PurchaseRequisitionLine(models.Model):
         ('Caja', 'Caja'),
         ('m3', 'm3'),
     ], string='Unidades')
+
+    def _prepare_purchase_order_line(self, name, product_qty=0.0, price_unit=0.0, taxes_ids=False):
+        values = super()._prepare_purchase_order_line(
+            name, product_qty=product_qty, price_unit=price_unit, taxes_ids=taxes_ids)
+        # Remember the line, so a product repeated in the agreement keeps its own description and price.
+        values['lotoi_requisition_line_id'] = self.id
+        return values
