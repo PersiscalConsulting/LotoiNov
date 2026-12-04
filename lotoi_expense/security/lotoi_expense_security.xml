@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lets the users it is given to load expenses in the name of any employee. -->
+    <record id="group_load_for_others" model="res.groups">
+        <field name="name">Cargar gastos para otros empleados</field>
+        <field name="comment">Puede elegir cualquier empleado al crear un gasto, ver los gastos que cargó y editarlos mientras estén en borrador. No puede enviarlos ni aprobarlos: eso sigue como en Odoo.</field>
+    </record>
+
+    <!-- The rules of the group add to the ones of Odoo; they never remove access. -->
+    <record id="hr_expense_rule_loaded_by_user_read" model="ir.rule">
+        <field name="name">Gastos cargados por el propio usuario: lectura</field>
+        <field name="model_id" ref="hr_expense.model_hr_expense"/>
+        <field name="groups" eval="[(4, ref('group_load_for_others'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <record id="hr_expense_rule_loaded_by_user_draft" model="ir.rule">
+        <field name="name">Gastos cargados por el propio usuario: edición en borrador</field>
+        <field name="model_id" ref="hr_expense.model_hr_expense"/>
+        <field name="groups" eval="[(4, ref('group_load_for_others'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id), ('state', '=', 'draft')]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+</odoo>
