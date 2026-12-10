@@ -24,6 +24,8 @@ class TestLoadForOthers(TransactionCase):
         return self.env['hr.expense'].with_user(user).create({
             'name': 'Gasto de prueba',
             'employee_id': (employee or self.worker).id,
+            # Odoo does not let an expense of 0 leave the draft state.
+            'total_amount_currency': 100.0,
         })
 
     def test_group_can_choose_any_employee(self):
