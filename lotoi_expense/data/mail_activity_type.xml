@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_activity_type_reimbursement" model="mail.activity.type">
+        <field name="name">Reintegro cargado</field>
+        <field name="res_model">hr.expense</field>
+        <field name="icon">fa-money</field>
+    </record>
+</odoo>
