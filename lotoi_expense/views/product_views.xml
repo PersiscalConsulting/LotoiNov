@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_product_expense_form_view_lotoi" model="ir.ui.view">
+        <field name="name">product.product.expense.form.lotoi</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="hr_expense.product_product_expense_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='property_account_expense_id']" position="after">
+                <field name="lotoi_notify_reimbursement"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

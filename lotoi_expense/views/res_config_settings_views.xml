@@ -15,6 +15,14 @@
                                options="{'no_create': True}"/>
                     </setting>
                 </block>
+                <block title="Reintegros de empleados" name="lotoi_expense_reimbursement_notice">
+                    <setting string="Avisar los reintegros enviados"
+                             help="Estos usuarios reciben una actividad cuando se envía un gasto de una categoría marcada para avisar.">
+                        <field name="lotoi_reimbursement_group_id" invisible="1"/>
+                        <field name="lotoi_reimbursement_user_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>

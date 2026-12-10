@@ -19,3 +19,17 @@ class ResConfigSettings(models.TransientModel):
         readonly=False,
         domain=[('share', '=', False)],
     )
+
+    # Same idea for who is warned when a reimbursement is sent.
+    lotoi_reimbursement_group_id = fields.Many2one(
+        'res.groups',
+        default=lambda self: self.env.ref(
+            'lotoi_expense.group_reimbursement_notice', raise_if_not_found=False),
+    )
+    lotoi_reimbursement_user_ids = fields.Many2many(
+        'res.users',
+        string='Usuarios que reciben el aviso de reintegros',
+        related='lotoi_reimbursement_group_id.user_ids',
+        readonly=False,
+        domain=[('share', '=', False)],
+    )
