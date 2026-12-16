@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Purchase agreement: the "Referencia" text is replaced by the selection of the works. -->
+    <!-- Purchase agreement: the "Referencia" text is replaced by the selection of the works.
+         Only the "Gestor de obras" group gets the "Nuevo" button to create a work on the spot. -->
     <record id="lotoi_view_purchase_requisition_form_obras" model="ir.ui.view">
         <field name="name">lotoi.purchase.requisition.form.obras</field>
         <field name="model">purchase.requisition</field>
@@ -9,7 +10,12 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='reference']" position="before">
                 <field name="lotoi_obra_id" string="Referencia"
+                       groups="!lotoi_obras.group_obra_manager"
                        options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/>
+                <field name="lotoi_obra_id" string="Referencia"
+                       groups="lotoi_obras.group_obra_manager"
+                       context="{'lotoi_obra_create': True}"
+                       options="{'no_quick_create': True, 'no_open': True}"/>
             </xpath>
             <xpath expr="//field[@name='reference']" position="attributes">
                 <attribute name="invisible">True</attribute>
@@ -28,7 +34,13 @@
             <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="lotoi_obra_id" string="Referencia"
                        readonly="state in ('cancel', 'done')"
+                       groups="!lotoi_obras.group_obra_manager"
                        options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/>
+                <field name="lotoi_obra_id" string="Referencia"
+                       readonly="state in ('cancel', 'done')"
+                       groups="lotoi_obras.group_obra_manager"
+                       context="{'lotoi_obra_create': True}"
+                       options="{'no_quick_create': True, 'no_open': True}"/>
             </xpath>
         </field>
     </record>

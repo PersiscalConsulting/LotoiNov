@@ -6,10 +6,16 @@
         <field name="inherit_id" ref="hr_expense.hr_expense_view_form"/>
         <field name="priority">20</field>
         <field name="arch" type="xml">
-            <!-- "Referencia" becomes a selection of the works; the text field stays hidden in sync. -->
+            <!-- "Referencia" becomes a selection of the works; the text field stays hidden in sync.
+                 Only the "Gestor de obras" group gets the "Nuevo" button to create a work. -->
             <xpath expr="//field[@name='x_studio_reference']" position="replace">
                 <field name="lotoi_obra_id" string="Referencia"
+                       groups="!lotoi_obras.group_obra_manager"
                        options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/>
+                <field name="lotoi_obra_id" string="Referencia"
+                       groups="lotoi_obras.group_obra_manager"
+                       context="{'lotoi_obra_create': True}"
+                       options="{'no_quick_create': True, 'no_open': True}"/>
             </xpath>
         </field>
     </record>
