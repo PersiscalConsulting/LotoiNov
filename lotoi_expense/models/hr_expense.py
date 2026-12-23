@@ -17,7 +17,9 @@ class HrExpense(models.Model):
     x_studio_reference = fields.Char(string='Reference')
 
     def _lotoi_is_approver(self):
-        return self.env.su or self.env.user.has_group(GROUP_APPROVER)
+        # Not env.su: Odoo checks the constraints as superuser, so it is the
+        # real user who has to be looked at.
+        return self.env.user._is_superuser() or self.env.user.has_group(GROUP_APPROVER)
 
     def _compute_is_editable(self):
         super()._compute_is_editable()
