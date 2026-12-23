@@ -1,6 +1,6 @@
 {
     'name': 'Lotoi - Expenses',
-    'version': '19.0.1.0.6',
+    'version': '19.0.1.0.7',
     'category': 'Human Resources/Expenses',
     'summary': 'Replaces the Odoo Studio customizations made on expenses for Lotoi.',
     'description': """
@@ -15,9 +15,11 @@ Expenses app.
   on a new expense, see the expenses they loaded and edit them while they are
   drafts. Sending and approving them stays as Odoo does it. The users of the
   group are chosen in Settings > Expenses.
-* Sending a reimbursement creates an activity for the users chosen in
+* Saving a reimbursement creates an activity for the users chosen in
   Settings > Expenses. The expense categories that warn are marked with
-  "Avisar al enviar (reintegro)".
+  "Avisar al cargar (reintegro)". Sending it closes the activity.
+* Only who approves expenses can send them (the button is hidden for the
+  rest) and use the categories marked "Solo para quien aprueba gastos".
     """,
     'author': 'Persiscal',
     'website': 'https://www.persiscal.com',
@@ -30,6 +32,11 @@ Expenses app.
         'views/product_views.xml',
         'data/mail_activity_type.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'lotoi_expense/static/src/*.js',
+        ],
+    },
     'installable': True,
     'application': False,
     'auto_install': False,

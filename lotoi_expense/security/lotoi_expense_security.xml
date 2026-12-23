@@ -32,6 +32,6 @@
     <!-- Its users get an activity when a reimbursement is sent. -->
     <record id="group_reimbursement_notice" model="res.groups">
         <field name="name">Recibir aviso de reintegros</field>
-        <field name="comment">Recibe una actividad cuando se envía un gasto de una categoría de reintegro.</field>
+        <field name="comment">Recibe una actividad cuando se carga un gasto de una categoría de reintegro.</field>
     </record>
 </odoo>
