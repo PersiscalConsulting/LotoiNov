@@ -15,6 +15,8 @@ class TestReimbursementNotice(TransactionCase):
         super().setUpClass()
         cls.reviewer = new_test_user(
             cls.env, 'lotoi_reviewer', groups=f'base.group_user,hr_expense.group_hr_expense_user,{GROUP}')
+        # Only the test reviewer, whoever is chosen in the database.
+        cls.env.ref(GROUP).user_ids = cls.reviewer
         cls.worker = new_test_user(cls.env, 'lotoi_worker', groups='base.group_user')
         cls.employee = cls.env['hr.employee'].create({'name': 'Empleado prueba', 'user_id': cls.worker.id})
         Product = cls.env['product.product']
