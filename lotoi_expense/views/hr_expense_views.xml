@@ -6,6 +6,13 @@
         <field name="model">hr.expense</field>
         <field name="inherit_id" ref="hr_expense.hr_expense_view_form"/>
         <field name="arch" type="xml">
+            <!-- Only who approves expenses sends them. -->
+            <xpath expr="//button[@name='action_submit' and hasclass('o_expense_submit_highlight')]" position="attributes">
+                <attribute name="groups">hr_expense.group_hr_expense_team_approver</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_submit' and hasclass('o_expense_submit')]" position="attributes">
+                <attribute name="groups">hr_expense.group_hr_expense_team_approver</attribute>
+            </xpath>
             <!-- The tax amount can be edited by hand. -->
             <xpath expr="//field[@name='tax_amount_currency']" position="attributes">
                 <attribute name="force_save">0</attribute>

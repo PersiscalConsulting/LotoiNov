@@ -1,9 +1,12 @@
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import UserError, ValidationError
 
 from .hr_employee import GROUP_LOAD_FOR_OTHERS
 
 GROUP_REIMBURSEMENT_NOTICE = 'lotoi_expense.group_reimbursement_notice'
 ACTIVITY_REIMBURSEMENT = 'lotoi_expense.mail_activity_type_reimbursement'
+# Who approves expenses is also who sends them and uses the restricted categories.
+GROUP_APPROVER = 'hr_expense.group_hr_expense_team_approver'
 
 
 class HrExpense(models.Model):
@@ -12,6 +15,9 @@ class HrExpense(models.Model):
     # Same technical name and type as the field created with Odoo Studio, so
     # the existing column (and its data) is reused when the module is installed.
     x_studio_reference = fields.Char(string='Reference')
+
+    def _lotoi_is_approver(self):
+        return self.env.su or self.env.user.has_group(GROUP_APPROVER)
 
     def _compute_is_editable(self):
         super()._compute_is_editable()
@@ -28,16 +34,61 @@ class HrExpense(models.Model):
             ):
                 expense.is_editable = True
 
-    def action_submit(self):
-        res = super().action_submit()
-        self._lotoi_notify_reimbursement()
+    @api.constrains('product_id')
+    def _check_lotoi_approver_only_category(self):
+        if self._lotoi_is_approver():
+            return
+        if any(expense.product_id.lotoi_approver_only for expense in self):
+            raise ValidationError(
+                'La categoría Gastos o Viajes y alojamiento es solo para administración. '
+                'Elegí Reintegro empleados.')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if self.env.context.get('lotoi_from_attachments') and not self._lotoi_is_approver():
+            self._lotoi_use_reimbursement_category(vals_list)
+        expenses = super().create(vals_list)
+        expenses._lotoi_notify_reimbursement()
+        return expenses
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'product_id' in vals:
+            drafts = self.filtered(lambda expense: expense.state == 'draft')
+            drafts.filtered(lambda expense: not expense.product_id.lotoi_notify_reimbursement).sudo().activity_unlink(
+                [ACTIVITY_REIMBURSEMENT])
+            drafts._lotoi_notify_reimbursement()
         return res
 
+    @api.model
+    def create_expense_from_attachments(self, attachment_ids=None, view_type='list'):
+        # Odoo picks the generic category for an uploaded receipt, which only
+        # approvers can use.
+        return super(HrExpense, self.with_context(lotoi_from_attachments=True)).create_expense_from_attachments(
+            attachment_ids=attachment_ids, view_type=view_type)
+
+    def _lotoi_use_reimbursement_category(self, vals_list):
+        Product = self.env['product.product']
+        reimbursement = Product.search(
+            [('can_be_expensed', '=', True), ('lotoi_notify_reimbursement', '=', True)], limit=1)
+        if not reimbursement:
+            return
+        for vals in vals_list:
+            if Product.browse(vals.get('product_id')).lotoi_approver_only:
+                vals['product_id'] = reimbursement.id
+
+    def action_submit(self):
+        if not self._lotoi_is_approver():
+            raise UserError('Los gastos los envía administración. Con guardarlo ya queda avisada.')
+        return super().action_submit()
+
     def _lotoi_notify_reimbursement(self):
-        """Warn the users chosen in the settings that a reimbursement was sent."""
+        """Warn the users chosen in the settings that a reimbursement was loaded."""
         group = self.env.ref(GROUP_REIMBURSEMENT_NOTICE)
         users = group.sudo().all_user_ids.filtered(lambda user: user.active and not user.share)
-        for expense in self.filtered(lambda expense: expense.product_id.lotoi_notify_reimbursement).sudo():
+        reimbursements = self.filtered(
+            lambda expense: expense.state == 'draft' and expense.product_id.lotoi_notify_reimbursement)
+        for expense in reimbursements.sudo():
             warned = expense.activity_search([ACTIVITY_REIMBURSEMENT]).user_id
             for user in users:
                 if user == self.env.user or user in warned or expense.company_id not in user.company_ids:
@@ -50,7 +101,9 @@ class HrExpense(models.Model):
 
     def update_activities_and_mails(self):
         res = super().update_activities_and_mails()
-        # A reimbursement that goes back to draft or is refused has nothing to review.
-        self.filtered(lambda expense: expense.state in ('draft', 'refused')).sudo().activity_unlink(
+        # Sending the reimbursement closes the notice; a refused one has nothing left to do.
+        self.filtered(lambda expense: expense.state in ('submitted', 'approved')).sudo().activity_feedback(
+            [ACTIVITY_REIMBURSEMENT])
+        self.filtered(lambda expense: expense.state == 'refused').sudo().activity_unlink(
             [ACTIVITY_REIMBURSEMENT])
         return res
